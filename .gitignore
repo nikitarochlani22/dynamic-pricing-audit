@@ -1,0 +1,14 @@
+# Virtual environment (huge, and recreated from requirements.txt)
+.venv/
+
+# Data (dunnhumby terms: don't re-upload raw data)
+data/raw/
+data/processed/
+
+# Python and Jupyter clutter
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# Secrets (never commit)
+.env
