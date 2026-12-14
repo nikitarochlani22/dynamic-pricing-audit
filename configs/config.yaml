@@ -1,0 +1,139 @@
+# =====================================================================
+# Dynamic Pricing Audit - configuration
+# Written BEFORE any results. Changes after results must be noted
+# in the README with a reason.
+# =====================================================================
+
+project:
+  name: dynamic-pricing-audit
+  random_seed: 42
+
+paths:
+  raw_data: data/raw/dunnhumby_breakfast_at_the_frat.xlsx
+  processed_dir: data/processed
+  figures_dir: reports/figures
+  audit_log: reports/data_audit_log.csv
+
+# Sheet names: CHECK these after downloading the file and correct if needed
+data:
+  sheets:
+    transactions: "dh Transaction Data"
+    products: "dh Products Lookup"
+    stores: "dh Store Lookup"
+
+# ---------------------------------------------------------------------
+# Stage 1: Simulator (known answers)
+# ---------------------------------------------------------------------
+simulator:
+  n_weeks: 156
+  n_stores: 6
+  n_categories: 2
+  brands_per_category: 3
+  products_per_brand: 3
+  true_elasticity:
+    temporary_discount: -2.5
+    regular_price: -0.5
+  effects:
+    feature_lift: 0.40          # flyer: +40% sales
+    display_lift: 0.25          # display: +25% sales
+    feature_display_extra: 0.15 # both together: extra +15%
+    post_promo_dip: -0.15       # week after a promotion: -15%
+    cannibalization_share: 0.30 # 30% of promo extra sales taken from sister brands
+  demand_shock:
+    persistence: 0.7            # unobserved demand follows AR(1)
+    std: 0.25
+  confounding_levels: [0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0]
+  n_repeats: 50
+
+# ---------------------------------------------------------------------
+# Time splitting (weeks are numbered 1..156)
+# ---------------------------------------------------------------------
+split:
+  warmup_weeks: 8               # weeks 1-8 only used to build lag features
+  dev_start_week: 9
+  dev_end_week: 132
+  holdout_start_week: 133       # LOCKED: opened once at the very end
+  holdout_end_week: 156
+  rolling_cv:
+    test_window_weeks: 8
+    n_rounds: 6
+    embargo_weeks: 2            # gap between train and test (stops leakage)
+  dml:
+    n_time_blocks: 4            # cross-fitting by whole time blocks
+
+# ---------------------------------------------------------------------
+# Stage 6: Forecasting
+# ---------------------------------------------------------------------
+forecasting:
+  models: [ridge, random_forest, xgboost, lightgbm, catboost]
+  objective: tweedie
+  metric: wape
+
+# ---------------------------------------------------------------------
+# Stage 7: Naive policy (grid FIXED here, before results)
+# ---------------------------------------------------------------------
+naive_policy:
+  objective: revenue
+  scope: single_product_single_week
+  discount_grid:
+    min: 0.00
+    max: 0.60
+    step: 0.05
+  regular_price_change_grid:
+    min: -0.20
+    max: 0.20
+    step: 0.05
+
+# ---------------------------------------------------------------------
+# Stage 9: Corrected policy
+# ---------------------------------------------------------------------
+corrected_policy:
+  objective: profit
+  scope: category              # include cannibalization of sister brands
+  profit_window_weeks: 3       # promo week + next 2 weeks (post-promo dip)
+  margins: [0.20, 0.30, 0.40]  # no cost data: test all three
+  default_margin: 0.30
+  guardrails:
+    max_discount_quantile: 0.95       # stay within discounts seen in data
+    max_regular_price_change: 0.10    # at most +/-10% per decision
+    price_floor: unit_cost
+  abstention:
+    lower_quantile: 0.10        # act only if better even at this pessimistic level
+    upper_quantile: 0.90
+  hold_policy: repeat_last_week
+
+# ---------------------------------------------------------------------
+# Audit settings
+# ---------------------------------------------------------------------
+audit:
+  boundary_tolerance_steps: 1   # "at the edge" = within 1 grid step of the limit
+  svr_test_price_change: 0.10   # check predicted sales at +10% price
+
+# ---------------------------------------------------------------------
+# PRE-REGISTERED TARGETS (what counts as a good result)
+# ---------------------------------------------------------------------
+targets:
+  forecasting:
+    wape_good_range: [0.25, 0.35]
+    wape_leakage_warning_below: 0.20
+    min_relative_gain_vs_ridge: 0.10
+    max_abs_forecast_bias: 0.05
+  simulator:
+    temp_elasticity_tolerance: 0.10   # within +/-10% of -2.5
+    regular_elasticity_abs_tol: 0.15  # within +/-0.15 of -0.5
+    dip_cannibalization_tolerance: 0.20
+    ci_coverage_range: [0.90, 0.95]
+  real_data:
+    promo_elasticity_range: [-4.0, -1.5]
+    regular_elasticity_range: [-1.5, -0.3]
+    red_flag_stronger_than: -6.0
+  corrected_policy:
+    max_bhr: 0.10
+    max_svr: 0.0
+    hold_rate_discount_range: [0.05, 0.30]
+    hold_rate_regular_range: [0.30, 0.70]
+    conformal_coverage_range: [0.75, 0.85]
+  money:
+    believable_uplift_range: [0.02, 0.10]
+    red_flag_uplift_above: 0.30
+    min_direction_stability_across_margins: 0.80
