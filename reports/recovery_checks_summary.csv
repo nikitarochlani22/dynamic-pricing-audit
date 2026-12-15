@@ -1,0 +1,25 @@
+confounding,effect,truth,estimate,pass
+0.0,discount_elasticity,-2.5,-2.479,True
+0.0,regular_elasticity,-0.5,-0.508,True
+0.0,flyer_pct,40.0,39.513,True
+0.0,display_pct,25.0,25.157,True
+0.0,dip_pct,-15.0,-16.211,True
+0.0,cannibalization_pct_per_sister_promo,-3.288,-3.164,True
+0.0,LESSON regular_elasticity_BAD_with_lags,-0.5,-0.223,
+0.0,LESSON dip_pct_BAD_with_raw_lag1,-15.0,-30.938,
+0.5,discount_elasticity,-2.5,-2.452,True
+0.5,regular_elasticity,-0.5,-0.431,True
+0.5,flyer_pct,40.0,38.412,True
+0.5,display_pct,25.0,24.393,True
+0.5,dip_pct,-15.0,-16.117,True
+0.5,cannibalization_pct_per_sister_promo,-5.874,-5.621,True
+0.5,LESSON regular_elasticity_BAD_with_lags,-0.5,-0.231,
+0.5,LESSON dip_pct_BAD_with_raw_lag1,-15.0,-34.689,
+1.0,discount_elasticity,-2.5,-2.41,True
+1.0,regular_elasticity,-0.5,-0.503,True
+1.0,flyer_pct,40.0,40.537,True
+1.0,display_pct,25.0,26.45,True
+1.0,dip_pct,-15.0,-16.156,True
+1.0,cannibalization_pct_per_sister_promo,-10.194,-8.762,True
+1.0,LESSON regular_elasticity_BAD_with_lags,-0.5,-0.33,
+1.0,LESSON dip_pct_BAD_with_raw_lag1,-15.0,-38.629,
